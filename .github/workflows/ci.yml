@@ -98,8 +98,10 @@ jobs:
           tags: porthole:ci
           build-args: |
             VERSION=ci-${{ github.sha }}
+          # キャッシュは高速化のためだけのものなので、GitHub Actions Cache 側の
+          # 障害（504 等）でビルドを失敗させない。
           cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-to: type=gha,mode=max,ignore-error=true
 
       - name: Smoke test /healthz and version embedding
         run: |

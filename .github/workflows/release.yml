@@ -60,5 +60,7 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           build-args: |
             VERSION=${{ github.ref_name }}
+          # キャッシュは高速化のためだけのものなので、GitHub Actions Cache 側の
+          # 障害（504 等）でビルドを失敗させない。
           cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-to: type=gha,mode=max,ignore-error=true

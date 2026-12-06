@@ -13,7 +13,7 @@ Dockerで動作する軽量なWebベースの接続テストツールです。
 > 必要な間だけ起動し、ポートフォワードか localhost 経由でアクセスし、終わったら停止して
 > ください。詳細は [AWSでの利用](#awsでの利用) を参照してください。
 
-[![CI](https://github.com/nobuo-miura/Porthole/actions/workflows/ci.yml/badge.svg)](https://github.com/nobuo-miura/Porthole/actions/workflows/ci.yml) ![Go](https://img.shields.io/badge/Go-1.26.1-blue) ![Docker](https://img.shields.io/badge/Docker-ready-blue) ![License](https://img.shields.io/badge/license-MIT-green)
+[![CI](https://github.com/nobuo-miura/Porthole/actions/workflows/ci.yml/badge.svg)](https://github.com/nobuo-miura/Porthole/actions/workflows/ci.yml) ![Go](https://img.shields.io/badge/Go-1.27.4-blue) ![Docker](https://img.shields.io/badge/Docker-ready-blue) ![License](https://img.shields.io/badge/license-MIT-green)
 
 ![Porthole screenshot](docs/screenshot.png)
 
@@ -150,7 +150,7 @@ go run .
 make run
 ```
 
-Go 1.26.1以上が必要です。
+Go 1.27.4以上が必要です。
 
 ## 開発
 

@@ -12,6 +12,19 @@ every `<PLACEHOLDER>` and register them as-is.
 | [sidecar-task-definition.json](sidecar-task-definition.json) | Sidecar in the app's own task | You need the app's exact network conditions |
 | [standalone-task-definition.json](standalone-task-definition.json) | Separate one-off task | You want to avoid touching the app's task definition |
 
+Both use `ghcr.io/nobuo-miura/porthole:latest`. Anonymous Docker Hub pulls are rate limited
+per source IP, so tasks that use the same NAT gateway share its quota. Use
+`nobuomiura/porthole:latest` to pull the same image from Docker Hub.
+
+Either way the task needs a route to the public registry. For a private subnet without
+internet egress, mirror the image into private ECR before launching the task, or use an
+ECR pull-through cache with GHCR as the upstream and populate the required tag from an
+environment with internet egress. The first pull of an uncached image through an ECR VPC
+endpoint needs a route through a NAT gateway. The [GHCR cache rule](https://docs.aws.amazon.com/AmazonECR/latest/userguide/pull-through-cache-creating-rule.html)
+also needs upstream credentials in AWS Secrets Manager. Configure the
+[ECR VPC endpoints](https://docs.aws.amazon.com/AmazonECR/latest/userguide/vpc-endpoints.html)
+for the task and set `image` to the private ECR image URI.
+
 ## Which mode to pick
 
 ### Sidecar — most accurate

@@ -36,11 +36,20 @@ Quickly verify reachability and authentication of databases, caches, message que
 
 ## Quick Start
 
-### Run from Docker Hub (recommended)
+### Run a published image (recommended)
+
+The same image is published to both the GitHub Container Registry and Docker Hub.
 
 ```bash
-docker run -p 8080:8080 nobuomiura/porthole:latest
+docker run -p 127.0.0.1:8080:8080 ghcr.io/nobuo-miura/porthole:latest
 ```
+
+```bash
+docker run -p 127.0.0.1:8080:8080 nobuomiura/porthole:latest
+```
+
+**Prefer GHCR for ECS tasks or pods in a VPC with a shared NAT gateway.** Docker Hub
+limits anonymous pulls per source IP, so tasks using the same NAT gateway share its quota.
 
 ### Build and run with Docker Compose
 
@@ -48,7 +57,8 @@ docker run -p 8080:8080 nobuomiura/porthole:latest
 docker compose up --build
 ```
 
-Open **http://localhost:8080** in your browser.
+With either startup method, open **http://127.0.0.1:8080** in your browser. Docker publishes
+the HTTP port on the host's loopback address.
 
 ### Changing the port
 
@@ -278,6 +288,14 @@ Firewalls that **drop** rather than reject — including AWS security groups —
 ICMP, so a blocked port is indistinguishable from an open port that does not answer. In
 those environments treat `indeterminate` as "no information" and prefer a TCP check where
 one exists.
+
+## Contributing and security
+
+- [CONTRIBUTING.md](CONTRIBUTING.md) covers the development setup, the checks a change
+  has to pass, and how to add a protocol checker.
+- [CHANGELOG.md](CHANGELOG.md) lists what changed in each release.
+- Security problems go through GitHub's private vulnerability reporting rather than a
+  public issue. [SECURITY.md](SECURITY.md) describes what is in scope and how to report.
 
 ## License
 

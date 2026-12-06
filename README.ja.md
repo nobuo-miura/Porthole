@@ -36,11 +36,20 @@ Dockerで動作する軽量なWebベースの接続テストツールです。
 
 ## クイックスタート
 
-### Docker Hubから起動（推奨）
+### 公開イメージから起動（推奨）
+
+GitHub Container Registry と Docker Hub の両方に同じイメージを公開しています。
 
 ```bash
-docker run -p 8080:8080 nobuomiura/porthole:latest
+docker run -p 127.0.0.1:8080:8080 ghcr.io/nobuo-miura/porthole:latest
 ```
+
+```bash
+docker run -p 127.0.0.1:8080:8080 nobuomiura/porthole:latest
+```
+
+NAT Gateway を共有する VPC 内の ECS タスクや Pod では **GHCR を推奨します**。Docker Hub の
+匿名 pull は送信元 IP 単位で制限されるため、同じ NAT Gateway を経由するタスク間で上限を共有します。
 
 ### Docker Composeでビルドして起動
 
@@ -48,7 +57,8 @@ docker run -p 8080:8080 nobuomiura/porthole:latest
 docker compose up --build
 ```
 
-ブラウザで **http://localhost:8080** を開きます。
+どちらの起動方法でも、ブラウザで **http://127.0.0.1:8080** を開きます。HTTP ポートは
+Docker ホストのループバックアドレスに公開されます。
 
 ### ポートを変更する
 
@@ -280,6 +290,14 @@ reject ではなく **drop** するファイアウォール（AWS の Security G
 返らないため、ブロックされたポートと「開いているが応答しないポート」を区別できません。
 そうした環境では `indeterminate` を「情報なし」として扱い、TCPチェックが可能なら
 そちらを優先してください。
+
+## 貢献・セキュリティ
+
+- 開発環境の準備、通すべきチェック、プロトコルチェッカーの追加手順は
+  [CONTRIBUTING.ja.md](CONTRIBUTING.ja.md) にまとめています。
+- リリースごとの変更点は [CHANGELOG.md](CHANGELOG.md) をご覧ください。
+- セキュリティ上の問題は公開 Issue ではなく、GitHub の非公開脆弱性報告からお寄せ
+  ください。対象範囲と報告方法は [SECURITY.ja.md](SECURITY.ja.md) にあります。
 
 ## ライセンス
 

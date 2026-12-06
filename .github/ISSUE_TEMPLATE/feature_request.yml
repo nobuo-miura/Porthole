@@ -1,0 +1,61 @@
+name: Feature request
+description: Suggest a protocol, a check option, or a change to the UI or CLI
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        English or 日本語 — whichever you prefer.
+
+        A few directions are deliberately out of scope: user accounts, persistent
+        storage of results, scheduled or continuous monitoring, and alerting. See the
+        out-of-scope section of
+        [CONTRIBUTING.md](https://github.com/nobuo-miura/Porthole/blob/main/CONTRIBUTING.md).
+
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What kind of change is this?
+      options:
+        - A new protocol checker
+        - A new field or option on an existing check
+        - Web UI
+        - CLI
+        - Deployment or packaging (Docker, ECS, Kubernetes)
+        - Documentation
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to debug?
+      description: >-
+        The situation you are in, and where Porthole falls short today. This matters
+        more than the proposed solution — there may be a shorter path to it.
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you would like it to do
+      description: >-
+        For a new protocol, say what counts as a successful check (a ping, a handshake,
+        an authenticated call) and which ssl_mode values make sense for it.
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What you tried or considered instead
+      description: Existing check types, other tools, a workaround.
+
+  - type: checkboxes
+    id: contribution
+    attributes:
+      label: Optional
+      options:
+        - label: I would be willing to open a pull request for this.

@@ -3,10 +3,12 @@ services:
     build:
       context: .
       dockerfile: docker/Dockerfile
-    image: nobuomiura/porthole:latest
+    # ローカルビルドに付ける名前であり、--build を付けずに起動した場合の
+    # pull 元にもなる。Docker Hub 側の同じイメージは nobuomiura/porthole:latest。
+    image: ghcr.io/nobuo-miura/porthole:latest
     container_name: porthole
     ports:
-      - "${PORT:-8080}:8080"
+      - "127.0.0.1:${PORT:-8080}:8080"
     environment:
       PORT: "8080"
       HISTORY_SIZE: "${HISTORY_SIZE:-50}"

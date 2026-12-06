@@ -65,6 +65,23 @@ jobs:
           # （Dependabot はこの入力値までは追随しない）。
           version: v2.12.2
 
+  # 依存ツリーの既知脆弱性を検出する。Porthole のコードが実際に到達する
+  # 関数だけを報告するので、ノイズは少ない。
+  # ここが赤くなったら、該当依存を上げる（Dependabot の PR を待たずに手で上げる）。
+  vulncheck:
+    name: Vulnerability scan
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: govulncheck
+        uses: golang/govulncheck-action@v1
+        with:
+          go-version-file: go.mod
+          # checkout は上のステップで済ませているので、action 側では行わない。
+          repo-checkout: false
+
   # web/tailwind.css はコミット済みなので、マークアップだけ編集して
   # 再生成を忘れると本番UIが古いCSSのまま出る。それを検出する。
   # Go のテストを npm レジストリ障害に巻き込まないよう独立したジョブにしている。

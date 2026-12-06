@@ -8,20 +8,35 @@ on:
 permissions:
   contents: read
 
+env:
+  DOCKERHUB_IMAGE: nobuomiura/porthole
+  # GHCR のパッケージ名は小文字のみ。リポジトリ名が Porthole なので
+  # github.repository（nobuo-miura/Porthole）はそのまま使えない。
+  GHCR_IMAGE: ghcr.io/${{ github.repository_owner }}/porthole
+
 jobs:
   docker:
-    name: Build & Push to Docker Hub
+    name: Build & Push images
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write    # GHCR への push
+      id-token: write    # ビルド来歴の署名（Sigstore）
+      attestations: write
     steps:
       - name: Checkout
         uses: actions/checkout@v7
         with:
           fetch-depth: 0   # full history needed to check branch membership
 
-      - name: Verify tag is on main branch
+      - name: Verify stable release tag is on main branch
         run: |
-          git fetch origin main --depth=1
-          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+          set -euo pipefail
+          if [[ ! "$GITHUB_REF_NAME" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "::error::Release tags must have the form vX.Y.Z."
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor HEAD origin/main; then
             echo "::error::This tag is not on the main branch. Skipping release."
             exit 1
           fi
@@ -30,12 +45,14 @@ jobs:
         id: meta
         uses: docker/metadata-action@v6
         with:
-          images: nobuomiura/porthole
+          # 1回のビルドで両レジストリに push する。タグのパターンは共通。
+          images: |
+            ${{ env.DOCKERHUB_IMAGE }}
+            ${{ env.GHCR_IMAGE }}
           tags: |
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
             type=semver,pattern={{major}}
-            type=raw,value=latest
 
       - name: Set up QEMU (for multi-platform builds)
         uses: docker/setup-qemu-action@v4
@@ -49,7 +66,15 @@ jobs:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
+      - name: Login to GHCR
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
       - name: Build and push
+        id: build
         uses: docker/build-push-action@v7
         with:
           context: .
@@ -58,9 +83,106 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+          annotations: ${{ steps.meta.outputs.annotations }}
           build-args: |
             VERSION=${{ github.ref_name }}
+          # 内部ネットワークに向けて使うツールなので、何から作られたかを
+          # 追跡できる状態で配る。
+          provenance: mode=max
+          sbom: true
           # キャッシュは高速化のためだけのものなので、GitHub Actions Cache 側の
           # 障害（504 等）でビルドを失敗させない。
           cache-from: type=gha
           cache-to: type=gha,mode=max,ignore-error=true
+
+      # 署名付きの来歴は GHCR 側にだけ付ける。Docker Hub の referrers API 経由の
+      # attestation push は挙動が読みにくく、賭ける必要がない。
+      # buildx の provenance/sbom は上のビルドで両レジストリに入っている。
+      - name: Attest build provenance (GHCR)
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-name: ${{ env.GHCR_IMAGE }}
+          subject-digest: ${{ steps.build.outputs.digest }}
+          push-to-registry: true
+
+  github-release:
+    name: Publish GitHub Release
+    # 両レジストリへの push が成功し、GHCR を匿名で pull できてから公開する。
+    needs: docker
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # リリース作成に必要（ワークフロー既定の read を上書き）
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Verify anonymous GHCR pull
+        run: |
+          set -euo pipefail
+          docker_config=$(mktemp -d)
+          trap 'rm -rf "$docker_config"' EXIT
+          # 空の認証情報を明示し、CLI が既定の認証ヘルパーを検出しないようにする。
+          printf '%s\n' '{"auths":{"ghcr.io":{}}}' > "$docker_config/config.json"
+          version="${GITHUB_REF_NAME#v}"
+          if ! docker --config "$docker_config" pull "${GHCR_IMAGE}:${version}"; then
+            echo "::error::Anonymous GHCR pull failed. For the first release, make the package public, then re-run failed jobs."
+            exit 1
+          fi
+
+      - name: Extract release notes from CHANGELOG.md
+        id: notes
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          # "## [x.y.z]" の見出しから、次の "## " 見出しかファイル末尾の
+          # リンク定義（"[1.0.0]: https://..."）までを切り出す。
+          awk -v v="$version" '
+            index($0, "## [" v "]") == 1 { found = 1; next }
+            found && (/^## / || /^\[[^]]+\]: /) { exit }
+            found { print }
+          ' CHANGELOG.md > notes.md
+          if grep -q '[^[:space:]]' notes.md; then
+            echo "has_notes=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_notes=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::CHANGELOG.md has no section for $GITHUB_REF_NAME; falling back to generated notes."
+          fi
+
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [[ $(gh release view "$GITHUB_REF_NAME" --json isDraft --jq .isDraft 2>/dev/null) == false ]]; then
+            echo "Release $GITHUB_REF_NAME is already published."
+            exit 0
+          fi
+
+          version="${GITHUB_REF_NAME#v}"
+          {
+            echo "## Container images"
+            echo
+            echo '```bash'
+            echo "# GitHub Container Registry"
+            echo "docker run -p 127.0.0.1:8080:8080 ${GHCR_IMAGE}:${version}"
+            echo
+            echo "# Docker Hub"
+            echo "docker run -p 127.0.0.1:8080:8080 ${DOCKERHUB_IMAGE}:${version}"
+            echo '```'
+            echo
+          } > body.md
+
+          if [ "${{ steps.notes.outputs.has_notes }}" = "true" ]; then
+            cat notes.md >> body.md
+            gh release create "$GITHUB_REF_NAME" \
+              --verify-tag \
+              --title "$GITHUB_REF_NAME" \
+              --notes "$(cat body.md)"
+          else
+            # CHANGELOG に該当セクションが無い場合だけ、PR から自動生成させる。
+            gh release create "$GITHUB_REF_NAME" \
+              --verify-tag \
+              --title "$GITHUB_REF_NAME" \
+              --notes "$(cat body.md)" \
+              --generate-notes
+          fi

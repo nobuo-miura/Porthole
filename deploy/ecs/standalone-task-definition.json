@@ -13,7 +13,7 @@
   "containerDefinitions": [
     {
       "name": "porthole",
-      "image": "nobuomiura/porthole:latest",
+      "image": "ghcr.io/nobuo-miura/porthole:latest",
       "essential": true,
       "portMappings": [
         {

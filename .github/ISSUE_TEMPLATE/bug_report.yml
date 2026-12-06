@@ -1,0 +1,119 @@
+name: Bug report
+description: Porthole behaves differently from what the README documents
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. English or 日本語 — whichever you prefer.
+
+        **Security problems do not belong here.** Use
+        [private vulnerability reporting](https://github.com/nobuo-miura/Porthole/security)
+        instead; see [SECURITY.md](https://github.com/nobuo-miura/Porthole/blob/main/SECURITY.md).
+
+        Porthole having no authentication, and connecting to any host it is given, is
+        intended behavior rather than a bug.
+
+  - type: input
+    id: version
+    attributes:
+      label: Porthole version
+      description: "`curl http://localhost:8080/healthz` reports it. For the CLI, `porthole --version`."
+      placeholder: v1.0.1
+    validations:
+      required: true
+
+  - type: dropdown
+    id: run-mode
+    attributes:
+      label: How are you running it?
+      options:
+        - GHCR image (ghcr.io/nobuo-miura/porthole)
+        - Docker Hub image (nobuomiura/porthole)
+        - docker compose, built locally
+        - Local go build / go run
+        - CLI (porthole check)
+        - Other
+    validations:
+      required: true
+
+  - type: dropdown
+    id: check-type
+    attributes:
+      label: Which check type is affected?
+      options:
+        - tcp
+        - udp
+        - mysql / mariadb
+        - postgres / postgresql
+        - sqlserver / mssql
+        - mongodb
+        - redis
+        - elasticsearch
+        - rabbitmq
+        - smtp
+        - Not specific to one type (UI, API, CLI, history)
+    validations:
+      required: true
+
+  - type: dropdown
+    id: ssl-mode
+    attributes:
+      label: Which ssl_mode were you using?
+      options:
+        - Not set
+        - disable
+        - require
+        - skip-verify
+        - verify-ca
+        - verify-full
+        - Not applicable
+    validations:
+      required: true
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: >-
+        Include what Porthole reported — the outcome, the detail line and the error
+        string. Replace real hostnames and credentials with placeholders.
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected instead
+    validations:
+      required: true
+
+  - type: textarea
+    id: repro
+    attributes:
+      label: How to reproduce it
+      description: >-
+        The request body, the CLI command, or the UI steps — plus what the target
+        actually is (server and version, a container, a managed service).
+      placeholder: |
+        1. docker run -p 127.0.0.1:8080:8080 ghcr.io/nobuo-miura/porthole:latest
+        2. POST /api/check with {"type":"postgres","host":"db.example.internal","port":5432,"ssl_mode":"verify-full"}
+        3. Target is PostgreSQL 17 with a certificate signed by an internal CA
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Server logs
+      description: "Output of `docker logs porthole`, if you have it."
+      render: text
+
+  - type: checkboxes
+    id: hygiene
+    attributes:
+      label: Before you submit
+      options:
+        - label: I have removed real hostnames, usernames and passwords from everything above.
+          required: true
+        - label: I am on the latest release, or I have confirmed the problem is still there on it.

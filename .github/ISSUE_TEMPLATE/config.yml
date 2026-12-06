@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/nobuo-miura/Porthole/security/advisories/new
+    about: Security problems go through GitHub's private vulnerability reporting, never a public issue.
+  - name: Published images (GHCR)
+    url: https://github.com/nobuo-miura/Porthole/pkgs/container/porthole
+    about: Available tags. Recommended for tasks that share a NAT gateway.
+  - name: Published images (Docker Hub)
+    url: https://hub.docker.com/r/nobuomiura/porthole
+    about: The same image on Docker Hub.

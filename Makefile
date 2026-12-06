@@ -1,9 +1,10 @@
 IMAGE := nobuomiura/porthole
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo "dev")
+RELEASE_REMOTE ?= $(or $(shell git config --get branch.main.remote),origin)
 
 TAILWIND_VERSION := 3.4.19
 
-.PHONY: run build test cover fmt fmt-check vet lint tidy-check tailwind-check check check-all \
+.PHONY: run build test cover fmt fmt-check vet lint tidy-check vulncheck tailwind-check check check-all \
 	tailwind tailwind-watch docker-build docker-push docker-up docker-down release
 
 run:
@@ -66,6 +67,11 @@ lint:
 tidy-check:
 	go mod tidy -diff
 
+# 依存ツリーの既知脆弱性を確認する。CI の vulncheck ジョブと同じ内容。
+# 脆弱性DBの取得に外向き通信が必要なため、check には含めていない。
+vulncheck:
+	go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+
 # web/tailwind.css がマークアップと同期しているかを確認する。要 Node。
 tailwind-check: tailwind
 	@if ! git diff --exit-code --quiet web/tailwind.css; then \
@@ -74,7 +80,7 @@ tailwind-check: tailwind
 	fi
 
 # Go 側の CI ゲートをローカルで再現する。
-# CI にはこのほかに CSS 再生成差分（tailwind-check）と
+# CI にはこのほかに CSS 再生成差分（tailwind-check）、脆弱性スキャン（vulncheck）、
 # Docker ビルド + スモークテストのジョブがあり、check には含まれない。
 check: fmt-check tidy-check build vet lint test
 
@@ -98,7 +104,28 @@ tailwind-watch:
 		--watch
 
 # Create and push a release tag  (e.g. make release VERSION=v1.0.0)
+release: export RELEASE_VERSION := $(if $(filter file,$(origin VERSION)),,$(VERSION))
+release: export RELEASE_REMOTE := $(RELEASE_REMOTE)
 release:
-	@test -n "$(VERSION)" || (echo "VERSION is required. e.g. make release VERSION=v1.0.0" && exit 1)
-	git tag $(VERSION)
-	git push origin $(VERSION)
+	@set -eu; \
+	if ! printf '%s\n' "$$RELEASE_VERSION" | grep -Eqx 'v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)'; then \
+		echo 'Specify a stable release version. Example: make release VERSION=v1.0.0' >&2; exit 1; \
+	fi; \
+	push_url=$$(git remote get-url --push -- "$$RELEASE_REMOTE"); \
+	remote_main=$$(git ls-remote --exit-code --refs -- "$$push_url" refs/heads/main); \
+	main_commit=$$(printf '%s\n' "$$remote_main" | cut -f1); \
+	if ! git cat-file -e "$$main_commit^{commit}" 2>/dev/null; then \
+		echo "Fetch the current $$RELEASE_REMOTE/main before tagging a release." >&2; exit 1; \
+	fi; \
+	if ! git merge-base --is-ancestor HEAD "$$main_commit"; then \
+		echo "Push the release commit to $$RELEASE_REMOTE/main before tagging it." >&2; exit 1; \
+	fi; \
+	tag_ref="refs/tags/$$RELEASE_VERSION"; \
+	if git show-ref --verify --quiet "$$tag_ref"; then \
+		if [ "$$(git rev-parse "$$tag_ref^{commit}")" != "$$(git rev-parse HEAD)" ]; then \
+			echo "Tag $$RELEASE_VERSION already points to a different commit." >&2; exit 1; \
+		fi; \
+	else \
+		git tag "$$RELEASE_VERSION"; \
+	fi; \
+	git push -- "$$RELEASE_REMOTE" "$$tag_ref:$$tag_ref"

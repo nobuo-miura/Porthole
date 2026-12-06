@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Release tags are now signed. The `tag-release` ruleset already required a signature,
+  but `make release` created an unsigned lightweight tag, so every release relied on a
+  bypass of its own rule.
+
 ## [1.1.0] - 2026-12-06
 
 ### Added

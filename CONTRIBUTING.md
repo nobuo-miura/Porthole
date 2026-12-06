@@ -129,12 +129,14 @@ Japanese prose uses です・ます調.
 
 ## Releasing
 
-Releases are driven by tags, and only the maintainer cuts them.
+Releases are driven by tags, and only the maintainer cuts them. The `tag-release`
+ruleset restricts who may create a tag and requires tags to be signed, so cutting a
+release needs a repository role that can bypass it, plus a configured signing key.
 
 1. Move the `## [Unreleased]` entries of [CHANGELOG.md](CHANGELOG.md) under a new
    `## [X.Y.Z] - YYYY-MM-DD` heading, and add the compare link at the bottom of the file.
 2. Land the changes on `main` at the release remote and check out that commit.
-3. Run `make release VERSION=vX.Y.Z` to create and push the tag. It uses the remote
+3. Run `make release VERSION=vX.Y.Z` to create and push a signed tag. It uses the remote
    configured for local `main`, defaulting to `origin`. Set `RELEASE_REMOTE=github` to
    specify a different remote. If the push fails, run the same command from the same commit.
 
@@ -144,12 +146,16 @@ Pushing a `v*.*.*` tag starts the Release workflow. For stable tags (`vX.Y.Z`) o
 and checks that GHCR allows an anonymous pull before publishing the GitHub Release.
 The release notes use the matching CHANGELOG section or fall back to GitHub-generated notes.
 
-### First release only
+### If the anonymous GHCR pull fails
 
-GHCR creates new packages as **private**. After the first image push, the publication job
-will stop if its anonymous pull fails. Change the package visibility to **public** in GHCR,
-then select **Re-run failed jobs** in Actions. Once the anonymous pull succeeds, the job
-publishes the GitHub Release.
+A package that a workflow publishes with `GITHUB_TOKEN` is linked to this repository and
+inherits its visibility, so while the repository is public the GHCR package is public from
+its first push and the check passes on its own.
+
+It can still fail — if the repository is made private, or if someone changes the package's
+visibility by hand. The images are already pushed at that point; only the GitHub Release is
+missing. Set the package visibility back to **public** in GHCR, then select **Re-run failed
+jobs** in Actions.
 
 ## License
 

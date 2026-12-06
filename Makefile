@@ -104,6 +104,9 @@ tailwind-watch:
 		--watch
 
 # Create and push a release tag  (e.g. make release VERSION=v1.0.0)
+# tag-release ruleset がタグに署名を要求するため、軽量タグではなく署名付きの
+# 注釈タグを作る。要 GPG 鍵。タグ作成自体も同 ruleset で制限されているので、
+# bypass できるリポジトリロールが必要。
 release: export RELEASE_VERSION := $(if $(filter file,$(origin VERSION)),,$(VERSION))
 release: export RELEASE_REMOTE := $(RELEASE_REMOTE)
 release:
@@ -126,6 +129,6 @@ release:
 			echo "Tag $$RELEASE_VERSION already points to a different commit." >&2; exit 1; \
 		fi; \
 	else \
-		git tag "$$RELEASE_VERSION"; \
+		git tag -s "$$RELEASE_VERSION" -m "$$RELEASE_VERSION"; \
 	fi; \
 	git push -- "$$RELEASE_REMOTE" "$$tag_ref:$$tag_ref"

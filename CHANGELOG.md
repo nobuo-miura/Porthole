@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-06
+
 ### Added
 
 - `CHANGELOG.md`, `CONTRIBUTING.md` / `CONTRIBUTING.ja.md` and
@@ -94,6 +96,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A multi-stage `Dockerfile`, a `docker-compose.yml`, and a release workflow that
   pushes multi-platform images to Docker Hub.
 
-[Unreleased]: https://github.com/nobuo-miura/Porthole/compare/v1.0.1...HEAD
+[Unreleased]: https://github.com/nobuo-miura/Porthole/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/nobuo-miura/Porthole/compare/v1.0.1...v1.1.0
 [1.0.1]: https://github.com/nobuo-miura/Porthole/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/nobuo-miura/Porthole/releases/tag/v1.0.0

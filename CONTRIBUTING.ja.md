@@ -131,12 +131,14 @@ deploy/ecs/                ECSタスク定義のサンプル
 
 ## リリース
 
-リリースはタグ起点で、メンテナのみが行います。
+リリースはタグ起点で、メンテナのみが行います。`tag-release` ruleset がタグの作成者を
+制限し、かつタグへの署名を要求するため、リリースには ruleset を bypass できる
+リポジトリロールと、設定済みの署名鍵が必要です。
 
 1. [CHANGELOG.md](CHANGELOG.md) の `## [Unreleased]` の内容を
    `## [X.Y.Z] - YYYY-MM-DD` の新しい見出しに移し、ファイル末尾の比較リンクを追加します。
 2. 変更をリリース先の `main` に反映し、そのコミットをチェックアウトします。
-3. `make release VERSION=vX.Y.Z` でタグを打ち、push します。送信先はローカルの
+3. `make release VERSION=vX.Y.Z` で署名付きタグを打ち、push します。送信先はローカルの
    `main` に設定したリモートで、未設定なら `origin` です。送信先を指定する場合は
    `RELEASE_REMOTE=github` のように渡してください。push に失敗した場合は、同じコミットから
    同じコマンドを再実行できます。
@@ -149,12 +151,16 @@ provenance と SBOM を添付します。GHCR から匿名で pull できるこ�
 GitHub Release を公開します。リリースノートには CHANGELOG の該当セクションを使い、
 該当する内容がなければ GitHub が生成したノートを使います。
 
-### 初回リリース時のみ
+### 匿名 pull の確認が失敗した場合
 
-GHCR は新規パッケージを **private** で作成します。初回のイメージ push 後、匿名 pull の
-確認で公開ジョブが停止したら、GHCR のパッケージ設定で可視性を **public** に変更します。
-Actions の **Re-run failed jobs** で公開ジョブを再実行してください。匿名 pull が成功すると
-GitHub Release が公開されます。
+ワークフローが `GITHUB_TOKEN` で公開したパッケージはこのリポジトリに紐付けられ、その
+可視性を継承します。したがってリポジトリが public である限り、GHCR のパッケージは初回
+push の時点で public になり、確認は自動的に通ります。
+
+それでも失敗することはあります。リポジトリを private にした場合や、パッケージの可視性を
+手で変更した場合です。その時点でイメージの push は完了しており、欠けているのは GitHub
+Release だけです。GHCR のパッケージ設定で可視性を **public** に戻し、Actions の
+**Re-run failed jobs** を実行してください。
 
 ## ライセンス
 

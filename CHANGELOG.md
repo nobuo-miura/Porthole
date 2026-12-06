@@ -27,6 +27,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Building from source now requires Go 1.27.4 or later** (previously 1.26.1).
+  The Dockerfile uses `golang:1.27-alpine` to build the next release's container
+  images. You can run published images without installing Go.
+- On macOS and Windows, TLS checks that use Go's default roots now load CA
+  certificates from disk when `SSL_CERT_FILE` or `SSL_CERT_DIR` is set, and use
+  those roots instead of the OS trust store. Pointing `SSL_CERT_FILE` at an
+  internal CA bundle is now enough to exercise `verify-ca` and `verify-full`
+  against it. Conversely, if the loaded certificates omit a CA a check needs,
+  verification fails where it previously succeeded;
+  `GODEBUG=x509sslcertoverrideplatform=0` restores the old behavior, though Go
+  plans to remove that setting in 1.31. The published Linux images are
+  unaffected, since `SSL_CERT_FILE` was already honored there. See
+  [Go 1.27's GODEBUG changes](https://go.dev/doc/godebug#go-127).
+- golangci-lint in CI moved from v2.12.2 to v2.15.0. The pin is a workflow input that
+  Dependabot does not track, so it is updated by hand.
 - Local Docker examples and the Compose configuration bind the HTTP port to `127.0.0.1`.
 - A failure of the GitHub Actions build cache (HTTP 504 and friends) no longer fails
   the Docker job. The cache only exists to make builds faster.

@@ -13,7 +13,7 @@ Quickly verify reachability and authentication of databases, caches, message que
 > long as you need it, reach it over a port forward or on localhost, and shut it down
 > afterwards. See [Running on AWS](#running-on-aws).
 
-[![CI](https://github.com/nobuo-miura/Porthole/actions/workflows/ci.yml/badge.svg)](https://github.com/nobuo-miura/Porthole/actions/workflows/ci.yml) ![Go](https://img.shields.io/badge/Go-1.26.1-blue) ![Docker](https://img.shields.io/badge/Docker-ready-blue) ![License](https://img.shields.io/badge/license-MIT-green)
+[![CI](https://github.com/nobuo-miura/Porthole/actions/workflows/ci.yml/badge.svg)](https://github.com/nobuo-miura/Porthole/actions/workflows/ci.yml) ![Go](https://img.shields.io/badge/Go-1.27.4-blue) ![Docker](https://img.shields.io/badge/Docker-ready-blue) ![License](https://img.shields.io/badge/license-MIT-green)
 
 ![Porthole screenshot](docs/screenshot.png)
 
@@ -149,7 +149,7 @@ go run .
 make run
 ```
 
-Requires Go 1.26.1+.
+Requires Go 1.27.4+.
 
 ## Development
 

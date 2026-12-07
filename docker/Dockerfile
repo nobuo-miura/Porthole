@@ -22,7 +22,7 @@ RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} \
     go build -ldflags="-s -w -X main.version=${VERSION}" -o /porthole .
 
 # ---------- Runtime stage ----------
-FROM alpine:3.24
+FROM alpine:3.25
 
 # ca-certificates needed for HTTPS connections (Elasticsearch etc.)
 RUN apk add --no-cache ca-certificates tzdata
